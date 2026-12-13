@@ -1,13 +1,15 @@
 import { clsx } from 'clsx'
 import { useAutoRegisterRecurring } from '../hooks/phase2'
 import { BarChart3, Home, House, LineChart, ListOrdered, PiggyBank, Plane, Plus, Settings, Target, Users, UtensilsCrossed } from 'lucide-react'
-import { Suspense, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useHousehold } from '../providers/HouseholdProvider'
 import { useAuth } from '../providers/AuthProvider'
 import { TransactionForm } from './TransactionForm'
 import { Avatar, PageLoader } from './ui'
+
+const MonthlyRecapHost = lazy(() => import('./MonthlyRecap').then((m) => ({ default: m.MonthlyRecapHost })))
 
 export const NAV = [
   { to: '/', label: 'Inicio', icon: Home, end: true },
@@ -160,6 +162,7 @@ export function Layout() {
       </nav>
 
       <TransactionForm open={adding} onClose={() => setAdding(false)} />
+      <ErrorBoundary resetKey="recap"><Suspense fallback={null}><MonthlyRecapHost /></Suspense></ErrorBoundary>
     </div>
   )
 }

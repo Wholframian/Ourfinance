@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildInsights, byMonth, expenseByCategory, expenseBySubcategory, incomeByCategory, investedEffect, matchesCategory,
-  NO_CATEGORY, previousPeriod, totals,
+  NO_CATEGORY, previousPeriod, recapHeadline, recapMonth, shouldShowRecap, totals,
 } from './stats'
 import type { Category, Transaction } from './types'
 
@@ -83,5 +83,24 @@ describe('stats', () => {
     expect(ins.some((t) => t.includes('menos que en octubre 2026'))).toBe(true)
     expect(ins.some((t) => t.startsWith('Donde más has gastado: Vivienda'))).toBe(true)
     expect(ins.some((t) => t.includes('«Alquiler»'))).toBe(true)
+  })
+})
+
+describe('resumen mensual', () => {
+  it('el mes del resumen es el anterior, también en enero', () => {
+    expect(recapMonth('2026-12-13')).toBe('2026-11-01')
+    expect(recapMonth('2027-01-01')).toBe('2026-12-01')
+  })
+  it('se enseña una vez por mes', () => {
+    expect(shouldShowRecap('2026-12-01', null)).toBe(true)
+    expect(shouldShowRecap('2026-12-20', '2026-11-01')).toBe(false)
+    expect(shouldShowRecap('2027-01-02', '2026-11-01')).toBe(true)
+  })
+  it('frase principal según el ahorro', () => {
+    const t = (income: number, expense: number) => ({ income, expense, savings: income - expense, invested: 0, savingsRate: income ? ((income - expense) / income) * 100 : null, count: 3 })
+    expect(recapHeadline('2026-11-01', t(300000, 200000))).toMatch(/^¡Noviembre ha sido un buen mes!/)
+    expect(recapHeadline('2026-11-01', t(300000, 290000))).toMatch(/^En noviembre has ahorrado el 3/)
+    expect(recapHeadline('2026-11-01', t(100000, 150000))).toMatch(/más de lo que ha entrado/)
+    expect(recapHeadline('2026-11-01', { ...t(0, 0), count: 0 })).toMatch(/no hay movimientos/)
   })
 })
