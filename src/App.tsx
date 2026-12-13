@@ -29,6 +29,7 @@ const TripDetailPage = named(() => import('./pages/Trips'), 'TripDetailPage')
 const FoodPage = named(() => import('./pages/Food'), 'FoodPage')
 const BudgetsPage = named(() => import('./pages/Budgets'), 'BudgetsPage')
 const GoalsPage = named(() => import('./pages/Goals'), 'GoalsPage')
+const ImportPage = named(() => import('./pages/Import'), 'ImportPage')
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -100,6 +101,7 @@ export default function App() {
                   <Route path="comidas" element={<FoodPage />} />
                   <Route path="presupuestos" element={<BudgetsPage />} />
                   <Route path="objetivos" element={<GoalsPage />} />
+                  <Route path="importar" element={<ImportPage />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

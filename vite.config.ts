@@ -37,6 +37,8 @@ export default defineConfig({
       workbox: {
         // Solo se cachean los estáticos de la app; los datos de Supabase nunca.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // El lector de PDF (importar extractos) se descarga solo cuando se usa
+        globIgnores: ['**/pdf-*.js', '**/pdf.worker*'],
         navigateFallback: `${base}index.html`,
         runtimeCaching: [],
       },
