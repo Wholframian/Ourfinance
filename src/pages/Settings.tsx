@@ -17,7 +17,8 @@ import { appUrl } from '../lib/url'
 import { useHouseholdNetWorth, useSetNetWorthSharing, useInvestments, usePositions, fetchAllOperations } from '../hooks/phase3'
 import { buildWorkbook, downloadBlob, fetchTransactionsForExport, toCsv, transactionColumns, type ExportData } from '../lib/export'
 import { formatCents } from '../lib/money'
-import { Download, Eye, EyeOff } from 'lucide-react'
+import { Download, Eye, EyeOff, RefreshCw } from 'lucide-react'
+import { BUILD_TIME, checkForUpdate, forceReload } from '../lib/updates'
 import { useHouseholdId } from '../providers/HouseholdProvider'
 
 export function SettingsPage() {
@@ -35,7 +36,37 @@ export function SettingsPage() {
       <div className="mt-8 flex justify-center">
         <Button variant="secondary" onClick={() => supabase.auth.signOut()}><LogOut className="size-4" />Cerrar sesión</Button>
       </div>
+      <AppVersion />
     </>
+  )
+}
+
+// ------------------------------------------------------------------ Versión
+function AppVersion() {
+  const [state, setState] = useState<'idle' | 'checking' | 'latest' | 'updating'>('idle')
+  const built = BUILD_TIME ? new Date(BUILD_TIME) : null
+  const label = built ? built.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
+  const check = async () => {
+    setState('checking')
+    try {
+      const found = await checkForUpdate()
+      setState(found ? 'updating' : 'latest')
+    } catch {
+      setState('idle')
+    }
+  }
+  return (
+    <div className="mt-6 flex flex-col items-center gap-2 text-center text-xs text-slate-500">
+      <p>Versión de la app: {label}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button size="sm" variant="ghost" onClick={check} loading={state === 'checking'}>
+          <RefreshCw className="size-4" />Buscar actualizaciones
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => { setState('updating'); forceReload() }}>Forzar recarga</Button>
+      </div>
+      {state === 'latest' && <p className="text-emerald-700">Ya tienes la última versión.</p>}
+      {state === 'updating' && <p>Actualizando… la app se recargará en unos segundos.</p>}
+    </div>
   )
 }
 

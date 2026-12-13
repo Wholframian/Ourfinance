@@ -1,11 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { registerSW } from 'virtual:pwa-register'
 import './index.css'
 import App from './App.tsx'
 import { clearChunkReloadFlag } from './components/ErrorBoundary'
+import { setupUpdates } from './lib/updates'
 
-registerSW({ immediate: true })
+setupUpdates()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
