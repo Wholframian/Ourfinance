@@ -302,3 +302,27 @@ export function expenseByLeaf(rows: Tx[], cat: CategoryLookup): (Group & { categ
   }
   return [...m.values()].filter((g) => g.cents > 0).sort((a, b) => b.cents - a.cents)
 }
+
+/** Mes del resumen automático: el mes anterior al de hoy (YYYY-MM-01) */
+export function recapMonth(today: string): string {
+  return addMonths(startOfMonth(today), -1)
+}
+
+/** ¿Hay que enseñar el resumen al abrir la app? Sí, si es de un mes que aún no se ha visto */
+export function shouldShowRecap(today: string, lastSeen: string | null): boolean {
+  return lastSeen !== recapMonth(today)
+}
+
+/** Frase principal del resumen mensual */
+export function recapHeadline(month: string, cur: Totals): string {
+  const name = monthLong(month).split(' ')[0]
+  const Name = name[0].toUpperCase() + name.slice(1)
+  if (!cur.count) return `En ${name} no hay movimientos registrados.`
+  if (cur.income <= 0) return `${Name}: ${formatCents(cur.expense)} de gastos, sin ingresos registrados.`
+  if (cur.savings >= 0) {
+    const rate = cur.savingsRate ?? 0
+    return rate >= 20 ? `¡${Name} ha sido un buen mes! Has ahorrado el ${fmtPct(rate)} de lo que ha entrado.`
+      : `En ${name} has ahorrado el ${fmtPct(rate)} de lo que ha entrado.`
+  }
+  return `En ${name} has gastado ${formatCents(-cur.savings)} más de lo que ha entrado.`
+}
