@@ -97,7 +97,7 @@ describe('resumen mensual', () => {
     expect(shouldShowRecap('2027-01-02', '2026-11-01')).toBe(true)
   })
   it('frase principal según el ahorro', () => {
-    const t = (income: number, expense: number) => ({ income, expense, savings: income - expense, invested: 0, savingsRate: income ? ((income - expense) / income) * 100 : null, count: 3 })
+    const t = (income: number, expense: number) => ({ income, contributions: 0, expense, savings: income - expense, invested: 0, savingsRate: income ? ((income - expense) / income) * 100 : null, count: 3 })
     expect(recapHeadline('2026-11-01', t(300000, 200000))).toMatch(/^¡Noviembre ha sido un buen mes!/)
     expect(recapHeadline('2026-11-01', t(300000, 290000))).toMatch(/^En noviembre has ahorrado el 3/)
     expect(recapHeadline('2026-11-01', t(100000, 150000))).toMatch(/más de lo que ha entrado/)
