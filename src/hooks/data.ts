@@ -195,6 +195,39 @@ export function useTransactions(filters: TxFilters, page = 0, pageSize = PAGE_SI
   })
 }
 
+/**
+ * Todos los movimientos visibles entre dos fechas (para estadísticas y
+ * desgloses). Se piden en bloques de 1000, el máximo que devuelve Supabase.
+ */
+export function usePeriodTransactions(from: string, to: string, enabled = true) {
+  const hid = useHouseholdId()
+  return useQuery({
+    queryKey: ['tx', 'period', hid, from, to],
+    enabled,
+    staleTime: 60_000,
+    queryFn: async (): Promise<Transaction[]> => {
+      const out: Transaction[] = []
+      const size = 1000
+      for (let page = 0; page < 20; page++) {
+        const { data, error } = await supabase
+          .from('transactions')
+          .select('*, attachments(id, file_name, storage_path, mime_type, size_bytes)')
+          .eq('household_id', hid)
+          .gte('occurred_on', from)
+          .lte('occurred_on', to)
+          .order('occurred_on', { ascending: false })
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(page * size, page * size + size - 1)
+        if (error) throw error
+        out.push(...(data as Transaction[]).map(normalize))
+        if (data.length < size) break
+      }
+      return out
+    },
+  })
+}
+
 export interface TxInput {
   type: TransactionType
   visibility: Visibility

@@ -70,13 +70,22 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
 export interface BarSeries { key: string; label: string; color: string }
 
 /** Barras agrupadas por mes (p. ej. ingresos vs gastos). */
-export function MonthlyBars({ data, series, height = 240, xFormat = monthShort }: { data: Record<string, number | string>[]; series: BarSeries[]; height?: number; xFormat?: (v: string) => string }) {
+/** Mes de la columna pulsada en un gráfico de barras (Recharts da el índice activo) */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function clickedMonth(data: Record<string, unknown>[], state: any): string | null {
+  const i = state?.activeIndex ?? state?.activeTooltipIndex
+  const row = i !== undefined && i !== null ? data[Number(i)] : undefined
+  return row ? String(row.month) : state?.activeLabel ? String(state.activeLabel) : null
+}
+
+export function MonthlyBars({ data, series, height = 240, xFormat = monthShort, onSelectMonth }: { data: Record<string, number | string>[]; series: BarSeries[]; height?: number; xFormat?: (v: string) => string; onSelectMonth?: (month: string) => void }) {
   if (!data.length) return <EmptyState title="Sin datos en este periodo" />
   return (
     <div className="space-y-3">
       {series.length > 1 && <Legend items={series.map((s) => ({ label: s.label, color: s.color }))} />}
       <ResponsiveContainer width="100%" height={height}>
-        <BarChart data={data} barGap={2} barCategoryGap="24%">
+        <BarChart data={data} barGap={2} barCategoryGap="24%" className={onSelectMonth ? 'cursor-pointer' : undefined}
+          onClick={onSelectMonth ? (st) => { const m = clickedMonth(data, st); if (m) onSelectMonth(m) } : undefined}>
           <CartesianGrid vertical={false} stroke="#eef2f6" />
           <XAxis dataKey="month" tickFormatter={xFormat} {...axis} />
           <YAxis tickFormatter={(v) => formatCentsCompact(v)} width={56} {...axis} />
@@ -91,13 +100,14 @@ export function MonthlyBars({ data, series, height = 240, xFormat = monthShort }
 }
 
 /** Barras apiladas por mes (p. ej. aportaciones por miembro). */
-export function StackedMonthlyBars({ data, series, height = 240 }: { data: Record<string, number | string>[]; series: BarSeries[]; height?: number }) {
+export function StackedMonthlyBars({ data, series, height = 240, onSelectMonth }: { data: Record<string, number | string>[]; series: BarSeries[]; height?: number; onSelectMonth?: (month: string) => void }) {
   if (!data.length) return <EmptyState title="Sin datos en este periodo" />
   return (
     <div className="space-y-3">
       <Legend items={series.map((s) => ({ label: s.label, color: s.color }))} />
       <ResponsiveContainer width="100%" height={height}>
-        <BarChart data={data} barCategoryGap="30%">
+        <BarChart data={data} barCategoryGap="30%" className={onSelectMonth ? 'cursor-pointer' : undefined}
+          onClick={onSelectMonth ? (st) => { const m = clickedMonth(data, st); if (m) onSelectMonth(m) } : undefined}>
           <CartesianGrid vertical={false} stroke="#eef2f6" />
           <XAxis dataKey="month" tickFormatter={monthShort} {...axis} />
           <YAxis tickFormatter={(v) => formatCentsCompact(v)} width={56} {...axis} />
@@ -151,7 +161,8 @@ export function DonutWithTable({ slices, totalLabel = 'Total', onSelect, emptyTe
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={positive} dataKey="value" nameKey="name" innerRadius={58} outerRadius={84} paddingAngle={1.5}
-              stroke="#fff" strokeWidth={2} isAnimationActive={false}>
+              stroke="#fff" strokeWidth={2} isAnimationActive={false} className={onSelect ? 'cursor-pointer' : undefined}
+              onClick={onSelect ? (_: unknown, i: number) => onSelect(positive[i]) : undefined}>
               {positive.map((s) => <Cell key={s.name} fill={s.color} />)}
             </Pie>
             <Tooltip content={makeTooltip()} />
@@ -235,5 +246,30 @@ export function PercentBars({ data, dataKey, label, color = SERIES[2], height = 
         </Bar>
       </BarChart>
     </ResponsiveContainer>
+  )
+}
+
+/** Donut compacto con el total en el centro; las porciones se pueden pulsar */
+export function Donut({ slices, totalLabel = 'Total', onSelect, size = 168 }: { slices: Slice[]; totalLabel?: string; onSelect?: (s: Slice) => void; size?: number }) {
+  const positive = slices.filter((s) => s.value > 0)
+  if (!positive.length) return null
+  const total = positive.reduce((a, s) => a + s.value, 0)
+  return (
+    <div className="relative mx-auto" style={{ width: size, height: size }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie data={positive} dataKey="value" nameKey="name" innerRadius={size * 0.33} outerRadius={size * 0.48} paddingAngle={1.5}
+            stroke="#fff" strokeWidth={2} isAnimationActive={false} className={onSelect ? 'cursor-pointer' : undefined}
+            onClick={onSelect ? (_: unknown, i: number) => onSelect(positive[i]) : undefined}>
+            {positive.map((s) => <Cell key={s.name} fill={s.color} />)}
+          </Pie>
+          <Tooltip content={makeTooltip()} />
+        </PieChart>
+      </ResponsiveContainer>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-[11px] text-slate-500">{totalLabel}</span>
+        <span className="text-sm font-semibold tabular">{formatCents(total)}</span>
+      </div>
+    </div>
   )
 }
