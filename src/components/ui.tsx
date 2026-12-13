@@ -1,7 +1,7 @@
 import { clsx } from 'clsx'
 import { AlertCircle, Loader2, X } from 'lucide-react'
 import {
-  forwardRef, useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
+  forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
   type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react'
 import { errorMessage } from '../lib/errors'
@@ -24,7 +24,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition enabled:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed',
         size === 'md' ? 'h-11 px-4 text-sm' : 'h-9 px-3 text-sm',
         variants[variant],
         className,
@@ -65,7 +65,7 @@ export function StatCard({ label, cents, hint, tone = 'default', icon, loading }
         tone === 'positive' && 'text-emerald-600',
         tone === 'negative' && 'text-slate-900',
       )}>
-        {loading || cents === undefined ? <span className="inline-block h-7 w-28 animate-pulse rounded bg-slate-200/60" /> : formatCents(cents)}
+        {loading || cents === undefined ? <span className="inline-block h-7 w-28 rounded skeleton" /> : <CountUp cents={cents} />}
       </div>
       {hint && <div className={clsx('mt-1 text-xs', tone === 'brand' ? 'text-slate-400' : 'text-slate-500')}>{hint}</div>}
     </div>
@@ -136,6 +136,44 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
 // ---------------------------------------------------------------- Estados
 export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={clsx('size-5 animate-spin text-slate-400', className)} aria-label="Cargando" />
+}
+
+/** Hueco con brillo mientras carga una tarjeta (mejor que un spinner) */
+export function Skeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="space-y-3 py-2" aria-label="Cargando" role="status">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="space-y-1.5">
+          <div className="h-3 rounded-full skeleton" style={{ width: `${30 + ((i * 17) % 30)}%` }} />
+          <div className="h-3.5 rounded-full skeleton" style={{ width: `${95 - ((i * 23) % 40)}%` }} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Importe que «cuenta» hasta su valor al aparecer o cambiar */
+export function CountUp({ cents, className }: { cents: number; className?: string }) {
+  const reduced = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const [shown, setShown] = useState(() => (reduced ? cents : 0))
+  const from = useRef(reduced ? cents : 0)
+  useEffect(() => {
+    const start = from.current
+    from.current = cents
+    if (start === cents || reduced) { setShown(cents); return }
+    const t0 = performance.now()
+    const ms = 650
+    let raf = 0
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms)
+      const e = 1 - Math.pow(1 - k, 3)
+      setShown(Math.round(start + (cents - start) * e))
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => { cancelAnimationFrame(raf); from.current = cents }
+  }, [cents, reduced])
+  return <span className={clsx('tabular', className)}>{formatCents(shown)}</span>
 }
 
 export function PageLoader() {
@@ -217,12 +255,13 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 animate-fade bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className={clsx(
-        'relative flex max-h-[calc(100dvh-env(safe-area-inset-top)-0.5rem)] w-full flex-col rounded-t-3xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl',
+        'relative flex animate-sheet-up sm:animate-pop max-h-[calc(100dvh-env(safe-area-inset-top)-0.5rem)] w-full flex-col rounded-t-3xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl',
         wide ? 'sm:max-w-2xl' : 'sm:max-w-lg',
       )}>
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-slate-200 sm:hidden" aria-hidden />
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 pt-2 pb-4 sm:pt-4">
           <h2 className="min-w-0 text-base font-semibold">{title}</h2>
           <button onClick={onClose} className="shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Cerrar"><X className="size-5" /></button>
         </header>

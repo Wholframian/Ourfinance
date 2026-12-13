@@ -26,7 +26,7 @@ export function GroupList({ groups, onSelect, previous, limit, total: totalProp,
   const prevBy = previous ? new Map(previous.map((g) => [g.key, g.cents])) : null
   const shown = limit ? positive.slice(0, limit) : positive
   return (
-    <ul className="-mx-2 space-y-0.5">
+    <ul className="-mx-2 space-y-0.5 stagger">
       {shown.map((g) => {
         const prev = prevBy?.get(g.key) ?? 0
         const c = prevBy ? change(g.cents, prev) : null
@@ -37,7 +37,7 @@ export function GroupList({ groups, onSelect, previous, limit, total: totalProp,
               type="button"
               disabled={!onSelect}
               onClick={() => onSelect?.(g)}
-              className="group w-full rounded-xl px-2 py-2 text-left transition-colors enabled:hover:bg-slate-50 enabled:active:bg-slate-100"
+              className="group w-full rounded-xl px-2 py-2 text-left transition enabled:hover:bg-slate-50 enabled:active:scale-[0.99] enabled:active:bg-slate-100"
             >
               <div className="flex items-center gap-2 text-sm">
                 <span className="size-2.5 shrink-0 rounded-sm" style={{ background: g.color }} />
@@ -48,7 +48,7 @@ export function GroupList({ groups, onSelect, previous, limit, total: totalProp,
               </div>
               <div className="mt-1.5 flex items-center gap-2 pl-[18px]">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full" style={{ width: `${Math.max(2, (g.cents / max) * 100)}%`, background: g.color }} />
+                  <div className="h-full origin-left animate-grow-x rounded-full" style={{ width: `${Math.max(2, (g.cents / max) * 100)}%`, background: g.color }} />
                 </div>
                 <span className={clsx('flex w-[124px] shrink-0 items-center justify-end gap-1 text-[11px] tabular', onSelect && 'mr-6')}>
                   {prevBy && (c === null
@@ -91,7 +91,7 @@ export function MonthColumns({ data, color = '#2a78d6', onSelect, selected }: {
         >
           <span className="text-[9px] leading-none text-slate-500 tabular">{d.value ? formatCentsCompact(d.value).replace(/\s?€/, '') : ''}</span>
           <span className="flex min-h-0 w-full flex-1 items-end justify-center">
-            <span className="w-full max-w-7 rounded-t-md" style={{ height: `${(Math.abs(d.value) / max) * 100}%`, background: d.value < 0 ? '#e34948' : color, minHeight: d.value ? 3 : 0 }} />
+            <span className="w-full max-w-7 origin-bottom animate-grow-y rounded-t-md" style={{ height: `${(Math.abs(d.value) / max) * 100}%`, background: d.value < 0 ? '#e34948' : color, minHeight: d.value ? 3 : 0 }} />
           </span>
           <span className="text-[10px] leading-none text-slate-500 capitalize">{monthShort(d.month).split(' ')[0]}</span>
         </button>
