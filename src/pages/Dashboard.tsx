@@ -1,8 +1,9 @@
-import { Landmark, PiggyBank, TrendingUp, User, Users, Wallet } from 'lucide-react'
+import { CalendarCheck, ChevronRight, Landmark, PiggyBank, TrendingUp, User, Users, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { DonutWithTable, GROUP_COLOR, NEUTRAL, SERIES, ShareBar, TrendArea } from '../components/charts'
 import { MonthlyFlow } from '../components/MonthlyFlow'
+import { openMonthlyRecap } from '../components/MonthlyRecap'
 import { MODULES, PageHeader } from '../components/Layout'
 import { PeriodFilter } from '../components/PeriodFilter'
 import { TransactionList } from '../components/TransactionList'
@@ -12,8 +13,9 @@ import {
   useAccountFlows, useAccounts, useCategoryBreakdown, useMonthlyFlows, useNetWorthSeries, usePeriodSummary, useTransactions,
 } from '../hooks/data'
 import { useAccountValues, useHouseholdNetWorth, useInvestments, usePositions } from '../hooks/phase3'
-import { addMonths, endOfMonth, monthLong, periodLabel, startOfMonth } from '../lib/dates'
+import { addMonths, endOfMonth, monthLong, periodLabel, startOfMonth, todayISO } from '../lib/dates'
 import { formatCents } from '../lib/money'
+import { recapMonth } from '../lib/stats'
 import { useAuth } from '../providers/AuthProvider'
 import { useHousehold } from '../providers/HouseholdProvider'
 import { usePeriod } from '../providers/PeriodProvider'
@@ -85,6 +87,16 @@ export function DashboardPage() {
           </Link>
         ))}
       </nav>
+
+      <button onClick={() => openMonthlyRecap()}
+        className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left ring-1 ring-slate-200/70 transition hover:ring-slate-300 active:scale-[0.99]">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><CalendarCheck className="size-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">Resumen de {monthLong(recapMonth(todayISO())).split(' ')[0]}</span>
+          <span className="block truncate text-xs text-slate-500">Ahorro, gastos y lo más destacado del mes</span>
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-slate-400" />
+      </button>
 
       <StatCard tone="brand" label="Patrimonio total" icon={<Landmark className="size-3.5" />} cents={ready ? total : undefined}
         hint={<>
