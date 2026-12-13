@@ -5,12 +5,13 @@ import { DonutWithTable, GROUP_COLOR, MonthlyBars, NEUTRAL, SERIES, ShareBar, Tr
 import { MODULES, PageHeader } from '../components/Layout'
 import { PeriodFilter } from '../components/PeriodFilter'
 import { TransactionList } from '../components/TransactionList'
+import { DrillSheet, useDrill } from '../components/DrillSheet'
 import { Card, ErrorBox, PageLoader, StatCard } from '../components/ui'
 import {
   useAccountFlows, useAccounts, useCategoryBreakdown, useMonthlyFlows, useNetWorthSeries, usePeriodSummary, useTransactions,
 } from '../hooks/data'
 import { useAccountValues, useHouseholdNetWorth, useInvestments, usePositions } from '../hooks/phase3'
-import { addMonths, endOfMonth, periodLabel, startOfMonth } from '../lib/dates'
+import { addMonths, endOfMonth, monthLong, periodLabel, startOfMonth } from '../lib/dates'
 import { formatCents } from '../lib/money'
 import { useAuth } from '../providers/AuthProvider'
 import { useHousehold } from '../providers/HouseholdProvider'
@@ -65,6 +66,7 @@ export function DashboardPage() {
   const s = summary.data
 
   const me = profileById(user?.id)
+  const drill = useDrill()
 
   return (
     <>
@@ -116,17 +118,26 @@ export function DashboardPage() {
         </Card>
         <Card title="Ingresos, gastos e inversión por mes">
           {flows.isLoading ? <PageLoader /> : (
-            <MonthlyBars data={(flows.data ?? []) as never} series={[
+            <MonthlyBars data={(flows.data ?? []) as never}
+              onSelectMonth={(m) => drill.open({ from: m, to: endOfMonth(m), mode: 'all', title: `Resumen de ${monthLong(m)}` })}
+              series={[
               { key: 'income_cents', label: 'Ingresos', color: SERIES[0] },
               { key: 'expense_cents', label: 'Gastos', color: SERIES[1] },
               { key: 'invested_cents', label: 'Invertido', color: SERIES[3] },
             ]} />
           )}
         </Card>
-        <Card title="Gastos por categoría">
+        <Card title="Gastos por categoría" action={<Link to="/estadisticas" className="text-sm font-medium text-slate-500 hover:text-slate-900">Ver resumen</Link>}>
           {cats.isLoading ? <PageLoader /> : (
-            <DonutWithTable slices={(cats.data ?? []).map((c) => ({ name: c.name, value: c.expense_cents, color: c.category_id ? GROUP_COLOR[c.group_key] ?? NEUTRAL : NEUTRAL }))} />
+            <DonutWithTable
+              slices={(cats.data ?? []).map((c) => ({ name: c.name, value: c.expense_cents, color: c.category_id ? GROUP_COLOR[c.group_key] ?? NEUTRAL : NEUTRAL }))}
+              onSelect={(sl) => {
+                const c = (cats.data ?? []).find((x) => x.name === sl.name)
+                if (c) drill.open({ from: period.from, to: period.to, mode: 'expense', title: c.name, color: sl.color, categoryId: c.category_id ?? 'none' })
+              }}
+            />
           )}
+          <p className="mt-2 text-xs text-slate-400">Pulsa una categoría para ver sus movimientos.</p>
         </Card>
         <Card title="Personales frente a compartidos">
           {summary.isLoading ? <PageLoader /> : (
@@ -144,6 +155,8 @@ export function DashboardPage() {
       <Card className="mt-6" title="Últimos movimientos" action={<Link to="/movimientos" className="text-sm font-medium text-slate-500 hover:text-slate-900">Ver todos</Link>}>
         {latest.isLoading ? <PageLoader /> : <TransactionList rows={latest.data?.rows ?? []} emptyText="Todavía no hay movimientos. Pulsa + para añadir el primero." />}
       </Card>
+
+      <DrillSheet drill={drill} />
     </>
   )
 }
