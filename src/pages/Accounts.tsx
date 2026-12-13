@@ -131,7 +131,10 @@ export function AccountDetailPage() {
       )}
 
       <Card className="mt-6" title="Movimientos del periodo"
-        action={<Link to={`/movimientos?cuenta=${acc.id}`} className="text-sm font-medium text-slate-500 hover:text-slate-900">Buscar y filtrar</Link>}>
+        action={<div className="flex gap-3">
+          <Link to="/importar" className="text-sm font-medium text-slate-500 hover:text-slate-900">Importar extracto</Link>
+          <Link to={`/movimientos?cuenta=${acc.id}`} className="text-sm font-medium text-slate-500 hover:text-slate-900">Buscar y filtrar</Link>
+        </div>}>
         {tx.isLoading ? <PageLoader /> : <TransactionList rows={tx.data?.rows ?? []} emptyText="No hay movimientos en este periodo." />}
       </Card>
     </>

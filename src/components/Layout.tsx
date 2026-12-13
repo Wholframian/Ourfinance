@@ -127,14 +127,14 @@ export function Layout() {
         </ErrorBoundary>
       </main>
 
-      {/* Botón flotante (móvil) */}
-      <button
+      {/* Botón flotante (móvil); en Importar estorba a la barra de guardar */}
+      {pathname !== '/importar' && <button
         onClick={() => setAdding(true)}
         aria-label="Nuevo movimiento"
         className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-ink text-white shadow-lg shadow-slate-900/20 transition hover:scale-105 active:scale-90 lg:hidden"
       >
         <Plus className="size-6" />
-      </button>
+      </button>}
 
       {/* Navegación inferior (móvil) */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200/70 bg-white/95 px-[env(safe-area-inset-left)] backdrop-blur safe-bottom lg:hidden">

@@ -1,7 +1,7 @@
 import { clsx } from 'clsx'
-import { ChevronLeft, ChevronRight, Lock, Paperclip, Search, SlidersHorizontal, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileUp, Lock, Paperclip, Search, SlidersHorizontal, Users } from 'lucide-react'
 import { useDeferredValue, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/Layout'
 import { RecurringCard } from '../components/RecurringCard'
 import { useRecurring } from '../hooks/phase2'
@@ -54,7 +54,10 @@ export function MovementsPage() {
 
   return (
     <>
-      <PageHeader title="Movimientos" subtitle="Historial, búsqueda y filtros" actions={<PeriodFilter />} />
+      <PageHeader title="Movimientos" subtitle="Historial, búsqueda y filtros" actions={<>
+        <Link to="/importar"><Button variant="secondary" size="sm"><FileUp className="size-4" />Importar extracto</Button></Link>
+        <PeriodFilter />
+      </>} />
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <Segmented value={visibility} onChange={setVisibility} options={[
