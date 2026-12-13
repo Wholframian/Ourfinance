@@ -153,9 +153,19 @@ function DrillBody({ d, canGoBack, onBack, onPush, onSelectTx }: {
           <p className="text-xs text-slate-500 capitalize">{rangeLabel(d.from, d.to)}{d.visibility ? ` · ${d.visibility === 'shared' ? 'compartidos' : 'personales'}` : ''}</p>
           {d.mode === 'all' ? (
             <div className="mt-2 grid grid-cols-3 gap-2">
-              <Tile label="Ingresos" value={tot.income} tone="text-sky-700" />
-              <Tile label="Gastos" value={tot.expense} />
-              <Tile label="Ahorro" value={tot.savings} tone={tot.savings >= 0 ? 'text-emerald-600' : 'text-red-600'} />
+              {d.visibility === 'shared' ? (
+                <>
+                  <Tile label="Entradas" value={tot.income + tot.contributions} tone="text-sky-700" />
+                  <Tile label="Gastos" value={tot.expense} />
+                  <Tile label="Balance" value={tot.income + tot.contributions - tot.expense} tone={tot.income + tot.contributions - tot.expense >= 0 ? 'text-emerald-600' : 'text-red-600'} />
+                </>
+              ) : (
+                <>
+                  <Tile label="Ingresos" value={tot.income} tone="text-sky-700" />
+                  <Tile label="Gastos" value={tot.expense} />
+                  <Tile label="Ahorro" value={tot.savings} tone={tot.savings >= 0 ? 'text-emerald-600' : 'text-red-600'} />
+                </>
+              )}
             </div>
           ) : (
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2">

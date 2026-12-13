@@ -1,5 +1,5 @@
 import { CalendarCheck, ChevronRight, Landmark, PiggyBank, TrendingUp, User, Users, Wallet } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { DonutWithTable, GROUP_COLOR, NEUTRAL, SERIES, ShareBar, TrendArea } from '../components/charts'
 import { MonthlyFlow } from '../components/MonthlyFlow'
@@ -8,9 +8,9 @@ import { MODULES, PageHeader } from '../components/Layout'
 import { PeriodFilter } from '../components/PeriodFilter'
 import { TransactionList } from '../components/TransactionList'
 import { DrillSheet, useDrill } from '../components/DrillSheet'
-import { Card, ErrorBox, Skeleton, StatCard } from '../components/ui'
+import { Card, ErrorBox, Segmented, Skeleton, StatCard } from '../components/ui'
 import {
-  useAccountFlows, useAccounts, useCategoryBreakdown, useMonthlyFlows, useNetWorthSeries, usePeriodSummary, useTransactions,
+  useAccountFlows, useAccounts, useCategoryBreakdown, useContributions, useMonthlyFlows, useNetWorthSeries, usePeriodSummary, useTransactions,
 } from '../hooks/data'
 import { useAccountValues, useHouseholdNetWorth, useInvestments, usePositions } from '../hooks/phase3'
 import { addMonths, endOfMonth, monthLong, periodLabel, startOfMonth, todayISO } from '../lib/dates'
@@ -35,7 +35,9 @@ export function DashboardPage() {
 
   const accounts = useAccounts()
   const summary = usePeriodSummary(period.from, period.to)
-  const flows = useMonthlyFlows(win.from, win.to)
+  const [flowVis, setFlowVis] = useState<'all' | 'personal' | 'shared'>('all')
+  const flows = useMonthlyFlows(win.from, win.to, null, flowVis === 'all' ? null : flowVis)
+  const myContrib = useContributions(win.from, win.to)
   const netWorth = useNetWorthSeries(win.from, win.to)
   const cats = useCategoryBreakdown(period.from, period.to)
   const accFlows = useAccountFlows(period.from, period.to)
@@ -130,15 +132,36 @@ export function DashboardPage() {
           {netWorth.isLoading ? <Skeleton /> : <TrendArea data={netWorth.data ?? []} dataKey="net_worth_cents" label="Patrimonio" />}
         </Card>
         <Card title="Ingresos, gastos e inversión por mes">
+          <Segmented value={flowVis} onChange={setFlowVis} className="mb-4" options={[
+            { value: 'all', label: 'Todo' },
+            { value: 'personal', label: 'Lo mío' },
+            { value: 'shared', label: 'Común' },
+          ]} />
           {flows.isLoading ? <Skeleton /> : (
-            <MonthlyFlow data={(flows.data ?? []) as never}
-              onSelectMonth={(m) => drill.open({ from: m, to: endOfMonth(m), mode: 'all', title: `Resumen de ${monthLong(m)}` })}
+            <MonthlyFlow key={flowVis}
+              data={(flowVis === 'shared'
+                ? (flows.data ?? []).map((f) => ({ ...f, income_cents: f.income_cents + f.contribution_cents }))
+                : flowVis === 'personal'
+                  ? (flows.data ?? []).map((f) => ({
+                    ...f,
+                    to_common_cents: (myContrib.data ?? []).filter((c) => c.month === f.month && c.user_id === user?.id).reduce((a, c) => a + c.contribution_cents, 0),
+                  }))
+                  : flows.data ?? []) as never}
+              deductKeys={flowVis === 'personal' ? ['to_common_cents'] : []}
+              onSelectMonth={(m) => drill.open({
+                from: m, to: endOfMonth(m), mode: 'all', visibility: flowVis === 'all' ? null : flowVis,
+                title: `${flowVis === 'personal' ? 'Lo mío' : flowVis === 'shared' ? 'Común' : 'Resumen'} · ${monthLong(m)}`,
+              })}
               series={[
-              { key: 'income_cents', label: 'Ingresos', color: SERIES[0] },
+              { key: 'income_cents', label: flowVis === 'shared' ? 'Entradas' : 'Ingresos', color: SERIES[0] },
               { key: 'expense_cents', label: 'Gastos', color: SERIES[1] },
               { key: 'invested_cents', label: 'Invertido', color: SERIES[3] },
+              ...(flowVis === 'personal' ? [{ key: 'to_common_cents', label: 'A lo común', color: SERIES[6] }] : []),
             ]} />
           )}
+          <p className="mt-2 text-xs text-slate-400">
+            {flowVis === 'personal' ? 'Tus movimientos personales. El ahorro descuenta lo que aportas a la cuenta común.' : flowVis === 'shared' ? 'Movimientos compartidos. Las entradas incluyen las aportaciones de los dos a la cuenta común.' : 'Todo lo que ves: lo tuyo y lo común.'}
+          </p>
         </Card>
         <Card title="Gastos por categoría" action={<Link to="/estadisticas" className="text-sm font-medium text-slate-500 hover:text-slate-900">Ver resumen</Link>}>
           {cats.isLoading ? <Skeleton /> : (
