@@ -35,6 +35,8 @@ export function investedEffect(tx: Pick<Tx, 'type' | 'amount_cents' | 'account_i
 
 export interface Totals {
   income: number
+  /** aportaciones a cuentas compartidas (no son ingreso ni gasto) */
+  contributions: number
   expense: number
   savings: number
   invested: number
@@ -44,14 +46,15 @@ export interface Totals {
 }
 
 export function totals(rows: Tx[], kindOf: (id: string) => AccountKind | undefined = () => undefined): Totals {
-  let income = 0, expense = 0, invested = 0
+  let income = 0, expense = 0, invested = 0, contributions = 0
   for (const t of rows) {
     if (t.type === 'income') income += t.amount_cents
+    if (t.type === 'contribution') contributions += t.amount_cents
     expense += expenseNet(t)
     invested += investedEffect(t, kindOf)
   }
   const savings = income - expense
-  return { income, expense, savings, invested, savingsRate: income > 0 ? (savings / income) * 100 : null, count: rows.length }
+  return { income, contributions, expense, savings, invested, savingsRate: income > 0 ? (savings / income) * 100 : null, count: rows.length }
 }
 
 /** Un bloque de un desglose (categoría, subcategoría, cuenta, mes…) */

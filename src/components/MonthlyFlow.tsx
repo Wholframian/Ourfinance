@@ -14,11 +14,13 @@ const pct = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 })
  * horizontales anchas y el importe al lado. Se lee bien en el móvil y cada
  * mes se puede pulsar para ver su detalle.
  */
-export function MonthlyFlow({ data, series, onSelectMonth, initial = 6 }: {
+export function MonthlyFlow({ data, series, onSelectMonth, initial = 6, deductKeys = [] }: {
   data: Record<string, number | string>[]
   series: BarSeries[]
   onSelectMonth?: (month: string) => void
   initial?: number
+  /** importes que también restan del ahorro (p. ej. lo enviado a la cuenta común) */
+  deductKeys?: string[]
 }) {
   const [all, setAll] = useState(false)
   const rows = [...data].reverse().filter((r) => series.some((s) => Number(r[s.key]) !== 0))
@@ -46,7 +48,7 @@ export function MonthlyFlow({ data, series, onSelectMonth, initial = 6 }: {
         {shown.map((r) => {
           const month = String(r.month)
           const income = Number(r.income_cents) || 0
-          const savings = income - (Number(r.expense_cents) || 0)
+          const savings = income - (Number(r.expense_cents) || 0) - deductKeys.reduce((a, k) => a + (Number(r[k]) || 0), 0)
           return (
             <li key={month}>
               <button
@@ -70,7 +72,7 @@ export function MonthlyFlow({ data, series, onSelectMonth, initial = 6 }: {
                 <div className="space-y-1">
                   {series.map((s) => {
                     const v = Number(r[s.key]) || 0
-                    if (!v && s.key === 'invested_cents') return null
+                    if (!v && s.key !== 'income_cents' && s.key !== 'expense_cents') return null
                     return (
                       <div key={s.key} className="flex items-center gap-2">
                         <div className="h-3.5 flex-1 overflow-hidden rounded-full bg-slate-100/80">
