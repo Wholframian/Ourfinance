@@ -2,12 +2,13 @@ import { clsx } from 'clsx'
 import { ArrowDownLeft, ArrowUpRight, Check, ChevronRight, Lightbulb, PiggyBank, Share2, TrendingDown, TrendingUp } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Donut, MonthlyBars, PercentBars, SERIES, ShareBar, StackedMonthlyBars, TrendArea, DonutWithTable } from '../components/charts'
+import { MonthlyFlow } from '../components/MonthlyFlow'
+import { Donut, PercentBars, SERIES, ShareBar, StackedMonthlyBars, TrendArea, DonutWithTable } from '../components/charts'
 import { DrillSheet, rangeLabel, useDrill, type Drill, type DrillMode } from '../components/DrillSheet'
 import { GroupList } from '../components/GroupList'
 import { PageHeader } from '../components/Layout'
 import { PeriodFilter } from '../components/PeriodFilter'
-import { Card, ErrorBox, PageLoader, Segmented, Select } from '../components/ui'
+import { Card, CountUp, ErrorBox, Segmented, Select, Skeleton } from '../components/ui'
 import { useAccounts, useCategories, useContributions, useMonthlyFlows, useNetWorthSeries, usePeriodTransactions } from '../hooks/data'
 import {
   useExpenseByPayer, useHouseholdNetWorth, useHouseholdNetWorthSeries, useNetWorthBreakdown,
@@ -96,6 +97,7 @@ export function StatsPage() {
       </div>
       <ErrorBox error={cur.error ?? prev.error} onRetry={() => { cur.refetch(); prev.refetch() }} />
 
+      <div key={tab} className="animate-page">
       {tab === 'resumen' && (
         <SummaryTab loading={cur.isLoading} curT={curT} prevT={prevT} curRows={curRows} curCats={curCats} prevCats={prevCats}
           vis={vis} onMode={openMode} onMonth={openMonth} onCategory={(g) => drill.open({ ...base, mode: 'expense', title: g.name, color: g.color, categoryId: g.key })}
@@ -109,6 +111,7 @@ export function StatsPage() {
       )}
       {tab === 'evolucion' && <EvolutionTab vis={vis} onMonth={openMonth} onDrill={drill.open} />}
       {tab === 'patrimonio' && <NetWorthTab />}
+      </div>
 
       <DrillSheet drill={drill} />
     </>
@@ -144,7 +147,7 @@ function SummaryTab({ loading, curT, prevT, curRows, curCats, prevCats, vis, onM
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 stagger lg:grid-cols-4">
         <Kpi label="Ingresos" icon={<ArrowDownLeft className="size-3.5" />} cents={curT.income} prev={prevT?.income} higherIsGood vs={vsShort} loading={loading}
           onClick={() => onMode('income', `Ingresos · ${pLabel}`)} />
         <Kpi label="Gastos" icon={<ArrowUpRight className="size-3.5" />} cents={curT.expense} prev={prevT?.expense} vs={vsShort} loading={loading}
@@ -163,8 +166,8 @@ function SummaryTab({ loading, curT, prevT, curRows, curCats, prevCats, vis, onM
               {copied ? <><Check className="size-4" />Copiado</> : <><Share2 className="size-4" />Compartir</>}
             </button>
           )}>
-          {loading ? <PageLoader /> : (
-            <ul className="space-y-2.5">
+          {loading ? <Skeleton /> : (
+            <ul className="space-y-2.5 stagger">
               {insights.map((i, n) => (
                 <li key={n} className="flex gap-2.5 text-sm text-slate-700">
                   <span className={clsx('mt-1.5 size-2 shrink-0 rounded-full', i.tone === 'good' ? 'bg-emerald-500' : i.tone === 'bad' ? 'bg-red-500' : 'bg-slate-300')} />
@@ -176,55 +179,34 @@ function SummaryTab({ loading, curT, prevT, curRows, curCats, prevCats, vis, onM
         </Card>
 
         <Card title="¿En qué se ha ido el dinero?" action={curCats.length > 5 && <button onClick={onAll} className="text-sm font-medium text-slate-500 hover:text-slate-900">Ver todo</button>}>
-          {loading ? <PageLoader /> : <GroupList groups={curCats} previous={prevCats} limit={5} total={curT.expense} onSelect={onCategory} emptyText="Sin gastos en este periodo" />}
+          {loading ? <Skeleton /> : <GroupList groups={curCats} previous={prevCats} limit={5} total={curT.expense} onSelect={onCategory} emptyText="Sin gastos en este periodo" />}
           {!!prevCats?.length && !loading && <p className="mt-2 text-xs text-slate-400">Las flechas comparan con {vsLabel}.</p>}
         </Card>
       </div>
 
       <Card title={period.kind === 'month' ? 'Mes a mes · últimos 12 meses' : `Mes a mes · ${pLabel}`}>
-        {flows.isLoading ? <PageLoader /> : !months.length ? <p className="py-6 text-center text-sm text-slate-500">Sin movimientos.</p> : (
-          <div className="-mx-2 overflow-x-auto">
-            <table className="w-full text-[13px] sm:text-sm">
-              <thead>
-                <tr className="text-left text-xs text-slate-500">
-                  <th className="px-2 py-2 font-medium">Mes</th>
-                  <th className="px-2 py-2 text-right font-medium">Ingresos</th>
-                  <th className="px-2 py-2 text-right font-medium">Gastos</th>
-                  <th className="px-2 py-2 text-right font-medium">Ahorro</th>
-                  <th className="hidden w-6 sm:table-cell" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {[...months].reverse().map((f) => (
-                  <tr key={f.month} className="cursor-pointer hover:bg-slate-50 active:bg-slate-100" onClick={() => onMonth(f.month)}>
-                    <td className="px-2 py-2.5 font-medium whitespace-nowrap capitalize"><span className="sm:hidden">{monthShort(f.month)}</span><span className="hidden sm:inline">{monthLong(f.month)}</span></td>
-                    <td className="px-1.5 py-2.5 text-right whitespace-nowrap text-sky-700 tabular">{formatCents(f.income_cents)}</td>
-                    <td className="px-1.5 py-2.5 text-right whitespace-nowrap tabular">{formatCents(f.expense_cents)}</td>
-                    <td className={clsx('px-1.5 py-2.5 text-right whitespace-nowrap font-semibold tabular', f.savings_cents >= 0 ? 'text-emerald-600' : 'text-red-600')}>{formatCents(f.savings_cents)}</td>
-                    <td className="hidden pr-2 text-slate-300 sm:table-cell"><ChevronRight className="size-4" /></td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="border-t-2 border-slate-200 text-sm">
-                <tr>
-                  <td className="px-2 py-2.5 font-semibold">Total</td>
-                  <td className="px-1.5 py-2.5 text-right whitespace-nowrap font-semibold text-sky-700 tabular">{formatCents(sum.inc)}</td>
-                  <td className="px-1.5 py-2.5 text-right whitespace-nowrap font-semibold tabular">{formatCents(sum.exp)}</td>
-                  <td className={clsx('px-1.5 py-2.5 text-right whitespace-nowrap font-semibold tabular', sum.sav >= 0 ? 'text-emerald-600' : 'text-red-600')}>{formatCents(sum.sav)}</td>
-                  <td className="hidden sm:table-cell" />
-                </tr>
-                <tr className="text-slate-500">
-                  <td className="px-2 pb-2.5">Media</td>
-                  <td className="px-1.5 pb-2.5 text-right whitespace-nowrap tabular">{formatCents(Math.round(sum.inc / months.length))}</td>
-                  <td className="px-1.5 pb-2.5 text-right whitespace-nowrap tabular">{formatCents(Math.round(sum.exp / months.length))}</td>
-                  <td className="px-1.5 pb-2.5 text-right whitespace-nowrap tabular">{formatCents(Math.round(sum.sav / months.length))}</td>
-                  <td className="hidden sm:table-cell" />
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+        {flows.isLoading ? <Skeleton /> : !months.length ? <p className="py-6 text-center text-sm text-slate-500">Sin movimientos.</p> : (
+          <>
+            <MonthlyFlow data={months as never} onSelectMonth={onMonth} series={[
+              { key: 'income_cents', label: 'Ingresos', color: SERIES[0] },
+              { key: 'expense_cents', label: 'Gastos', color: SERIES[1] },
+              { key: 'invested_cents', label: 'Invertido', color: SERIES[3] },
+            ]} />
+            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center">
+              {[
+                { label: 'Total ingresos', v: sum.inc, cls: 'text-sky-700' },
+                { label: 'Total gastos', v: sum.exp, cls: 'text-slate-900' },
+                { label: 'Total ahorro', v: sum.sav, cls: sum.sav >= 0 ? 'text-emerald-600' : 'text-red-600' },
+              ].map((x) => (
+                <div key={x.label} className="min-w-0 rounded-xl bg-slate-50 px-1.5 py-2">
+                  <p className="truncate text-[11px] text-slate-500">{x.label}</p>
+                  <p className={clsx('truncate text-sm font-semibold tabular', x.cls)}>{formatCents(x.v)}</p>
+                </div>
+              ))}
+            </div>
+          </>
         )}
-        <p className="mt-2 text-xs text-slate-400">Pulsa un mes para ver su resumen y sus movimientos.</p>
+        <p className="mt-3 text-xs text-slate-400">Pulsa un mes para ver su resumen y sus movimientos.</p>
       </Card>
     </div>
   )
@@ -236,10 +218,10 @@ function Kpi({ label, icon, cents, prev, higherIsGood, vs, extra, loading, onCli
   const c = prev !== undefined ? change(cents, prev) : null
   const good = c !== null && (higherIsGood ? c > 0 : c < 0)
   return (
-    <button onClick={onClick} className="group min-w-0 rounded-2xl bg-white p-3 text-left ring-1 ring-slate-200/70 transition hover:ring-slate-300 active:bg-slate-50 min-[380px]:p-4">
+    <button onClick={onClick} className="group min-w-0 rounded-2xl bg-white p-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-slate-200/70 transition duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-slate-300 active:scale-[0.98] active:bg-slate-50 min-[380px]:p-4">
       <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">{icon}{label}<ChevronRight className="ml-auto size-4 text-slate-300 group-hover:text-slate-500" /></span>
       <span className={clsx('mt-1.5 block truncate text-lg font-semibold tracking-tight tabular sm:text-2xl', label === 'Ahorro' && cents < 0 && 'text-red-600')}>
-        {loading ? <span className="inline-block h-7 w-24 animate-pulse rounded bg-slate-200/60" /> : formatCents(cents)}
+        {loading ? <span className="inline-block h-7 w-24 rounded skeleton" /> : <CountUp cents={cents} />}
       </span>
       {extra && <span className="block truncate text-xs text-slate-500">{extra}</span>}
       {!loading && c !== null && Math.abs(c) >= 1 && (
@@ -269,7 +251,7 @@ function ExpensesTab({ loading, rows, cats, prevCats, total, lk, base, onDrill }
   const sharedByPayer = (byPayer.data ?? []).filter((r) => r.visibility === 'shared')
   const openCat = (g: Group) => onDrill({ ...base, mode: 'expense', title: g.name, color: g.color, categoryId: g.key })
 
-  if (loading) return <PageLoader />
+  if (loading) return <Skeleton />
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card title={`Gastos por categoría · ${formatCents(total)}`} className="lg:row-span-2">
@@ -292,7 +274,7 @@ function ExpensesTab({ loading, rows, cats, prevCats, total, lk, base, onDrill }
       </Card>
 
       <Card title="Gastos personales y compartidos por mes">
-        {flows.isLoading ? <PageLoader /> : (
+        {flows.isLoading ? <Skeleton /> : (
           <StackedMonthlyBars data={(flows.data ?? []) as never} onSelectMonth={(m) => onDrill({ from: m, to: endOfMonth(m), visibility: base.visibility, mode: 'expense', title: `Gastos · ${monthLong(m)}` })} series={[
             { key: 'personal_expense_cents', label: 'Mis personales', color: SERIES[2] },
             { key: 'shared_expense_cents', label: 'Compartidos', color: SERIES[0] },
@@ -302,7 +284,7 @@ function ExpensesTab({ loading, rows, cats, prevCats, total, lk, base, onDrill }
       </Card>
 
       <Card title="Gastos compartidos según quién paga">
-        {byPayer.isLoading ? <PageLoader /> : !sharedByPayer.length ? <p className="text-sm text-slate-500">Sin gastos compartidos en este periodo.</p> : (
+        {byPayer.isLoading ? <Skeleton /> : !sharedByPayer.length ? <p className="text-sm text-slate-500">Sin gastos compartidos en este periodo.</p> : (
           <ShareBar parts={members.map((m, i) => ({
             label: m.profile?.full_name ?? 'Miembro',
             value: sharedByPayer.filter((r) => r.user_id === m.user_id).reduce((a, r) => a + r.expense_cents, 0),
@@ -339,7 +321,7 @@ function IncomeTab({ loading, rows, prevRows, total, lk, base, onDrill }: {
     }, {}),
   ).sort((a, b) => String(a.month).localeCompare(String(b.month)))
 
-  if (loading) return <PageLoader />
+  if (loading) return <Skeleton />
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card title={`Ingresos por concepto · ${formatCents(total)}`} className="lg:row-span-2">
@@ -351,7 +333,7 @@ function IncomeTab({ loading, rows, prevRows, total, lk, base, onDrill }: {
         <GroupList groups={accs} total={total} onSelect={(g) => g.key !== NO_CATEGORY && onDrill({ ...base, mode: 'income', title: `Ingresos · ${g.name}`, color: g.color, accountId: g.key })} emptyText="Sin ingresos en este periodo" />
       </Card>
       <Card title="Aportaciones a lo común de cada uno">
-        {contrib.isLoading ? <PageLoader /> : (
+        {contrib.isLoading ? <Skeleton /> : (
           <StackedMonthlyBars data={contribData} series={members.map((m, i) => ({ key: `m_${m.user_id}`, label: m.profile?.full_name ?? 'Miembro', color: memberSeriesColor(i) }))} />
         )}
       </Card>
@@ -384,8 +366,8 @@ function EvolutionTab({ vis, onMonth, onDrill }: { vis: Visibility | null; onMon
           <option value="">Todo</option>
           {parents.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>}>
-        {flows.isLoading ? <PageLoader /> : (
-          <MonthlyBars data={(flows.data ?? []) as never}
+        {flows.isLoading ? <Skeleton /> : (
+          <MonthlyFlow data={(flows.data ?? []) as never}
             onSelectMonth={(m) => parent
               ? onDrill({ from: m, to: endOfMonth(m), visibility: vis, mode: 'expense', title: `${parent.name} · ${monthLong(m)}`, categoryId: parent.id })
               : onMonth(m)}
@@ -393,16 +375,16 @@ function EvolutionTab({ vis, onMonth, onDrill }: { vis: Visibility | null; onMon
               ? [{ key: 'expense_cents', label: 'Gasto', color: SERIES[1] }]
               : [{ key: 'income_cents', label: 'Ingresos', color: SERIES[0] }, { key: 'expense_cents', label: 'Gastos', color: SERIES[1] }, { key: 'invested_cents', label: 'Invertido', color: SERIES[3] }]} />
         )}
-        <p className="mt-2 text-xs text-slate-400">Pulsa una columna para ver ese mes en detalle. {rangeLabel(win.from, win.to)}.</p>
+        <p className="mt-2 text-xs text-slate-400">Pulsa un mes para verlo en detalle. {rangeLabel(win.from, win.to)}.</p>
       </Card>
 
       <Card title="Ahorro acumulado">
-        {flows.isLoading ? <PageLoader /> : <TrendArea data={savingsCumulative} dataKey="cumulative" label="Ahorro acumulado" color={SERIES[2]} />}
+        {flows.isLoading ? <Skeleton /> : <TrendArea data={savingsCumulative} dataKey="cumulative" label="Ahorro acumulado" color={SERIES[2]} />}
         <p className="mt-2 text-xs text-slate-500">Suma de (ingresos − gastos) mes a mes.</p>
       </Card>
 
       <Card title="Tasa de ahorro mensual">
-        {flows.isLoading ? <PageLoader /> : <PercentBars data={savingsRate} dataKey="rate" label="Ahorro sobre ingresos" />}
+        {flows.isLoading ? <Skeleton /> : <PercentBars data={savingsRate} dataKey="rate" label="Ahorro sobre ingresos" />}
         <p className="mt-2 text-xs text-slate-500">En rojo, los meses en que se gastó más de lo ingresado.</p>
       </Card>
     </div>
@@ -446,7 +428,7 @@ function NetWorthTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card title="Evolución de tu patrimonio">
-        {netWorth.isLoading ? <PageLoader /> : <TrendArea data={series} dataKey="net_worth_cents" label="Patrimonio" />}
+        {netWorth.isLoading ? <Skeleton /> : <TrendArea data={series} dataKey="net_worth_cents" label="Patrimonio" />}
         {first !== undefined && last !== undefined && series.length > 1 && (
           <p className={clsx('mt-2 text-sm font-medium', last - first >= 0 ? 'text-emerald-600' : 'text-red-600')}>
             {last - first >= 0 ? '+' : '−'}{formatCents(Math.abs(last - first))} desde {monthLong(series[0].month)}
@@ -455,12 +437,12 @@ function NetWorthTab() {
         <p className="mt-1 text-xs text-slate-500">Tus cuentas, las compartidas y el valor de la cartera al final de cada mes.</p>
       </Card>
       <Card title={`Composición · ${formatCents(compTotal)}`}>
-        {breakdown.isLoading ? <PageLoader /> : <DonutWithTable slices={Object.values(comp)} emptyText="Sin patrimonio registrado" />}
+        {breakdown.isLoading ? <Skeleton /> : <DonutWithTable slices={Object.values(comp)} emptyText="Sin patrimonio registrado" />}
         {Object.values(comp).some((c) => c.value < 0) && <p className="mt-2 text-xs text-slate-500">Los saldos negativos (p. ej. tarjetas) restan del total pero no aparecen en el gráfico.</p>}
       </Card>
       <Card title="Patrimonio conjunto" className="lg:col-span-2">
-        {joint.isLoading ? <PageLoader /> : allSharing ? (
-          jointSeries.isLoading ? <PageLoader /> : (
+        {joint.isLoading ? <Skeleton /> : allSharing ? (
+          jointSeries.isLoading ? <Skeleton /> : (
             <StackedMonthlyBars data={jointData} series={[
               ...members.map((m) => ({ key: `m_${m.user_id}`, label: m.profile?.full_name ?? 'Miembro', color: memberSeriesColor(memberIdx.get(m.user_id) ?? 0) })),
               { key: 'shared', label: 'Compartido', color: SERIES[6] },

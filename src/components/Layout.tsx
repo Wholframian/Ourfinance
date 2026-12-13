@@ -42,7 +42,7 @@ function SideLink({ to, label, icon: Icon, end }: { to: string; label: string; i
       to={to}
       end={end}
       className={({ isActive }) => clsx(
-        'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+        'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all active:scale-[0.98]',
         isActive ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900',
       )}
     >
@@ -118,7 +118,9 @@ export function Layout() {
         <OfflineBanner />
         <ErrorBoundary resetKey={pathname}>
           <Suspense fallback={<PageLoader />}>
-            <Outlet />
+            <div key={pathname} className="animate-page">
+              <Outlet />
+            </div>
           </Suspense>
         </ErrorBoundary>
       </main>
@@ -127,7 +129,7 @@ export function Layout() {
       <button
         onClick={() => setAdding(true)}
         aria-label="Nuevo movimiento"
-        className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-ink text-white shadow-lg shadow-slate-900/20 lg:hidden"
+        className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-ink text-white shadow-lg shadow-slate-900/20 transition hover:scale-105 active:scale-90 lg:hidden"
       >
         <Plus className="size-6" />
       </button>
@@ -140,12 +142,19 @@ export function Layout() {
             to={to}
             end={end}
             className={({ isActive }) => clsx(
-              'flex min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-[10px] font-medium',
+              'group flex min-w-0 flex-col items-center gap-0.5 px-0.5 pt-2 pb-2 text-[10px] font-medium transition-colors active:scale-95',
               isActive ? 'text-slate-900' : 'text-slate-400',
             )}
           >
-            <Icon className="size-5 shrink-0" strokeWidth={1.8} />
-            <span className="max-w-full truncate">{shortLabel ?? label}</span>
+            {({ isActive }) => (
+              <>
+                <span className={clsx('flex h-7 w-12 items-center justify-center rounded-full transition-all duration-300',
+                  isActive ? 'bg-slate-900/[0.07] scale-100' : 'scale-90')}>
+                  <Icon className="size-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+                </span>
+                <span className="max-w-full truncate">{shortLabel ?? label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

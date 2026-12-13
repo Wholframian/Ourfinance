@@ -1,12 +1,13 @@
 import { Landmark, PiggyBank, TrendingUp, User, Users, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { DonutWithTable, GROUP_COLOR, MonthlyBars, NEUTRAL, SERIES, ShareBar, TrendArea } from '../components/charts'
+import { DonutWithTable, GROUP_COLOR, NEUTRAL, SERIES, ShareBar, TrendArea } from '../components/charts'
+import { MonthlyFlow } from '../components/MonthlyFlow'
 import { MODULES, PageHeader } from '../components/Layout'
 import { PeriodFilter } from '../components/PeriodFilter'
 import { TransactionList } from '../components/TransactionList'
 import { DrillSheet, useDrill } from '../components/DrillSheet'
-import { Card, ErrorBox, PageLoader, StatCard } from '../components/ui'
+import { Card, ErrorBox, Skeleton, StatCard } from '../components/ui'
 import {
   useAccountFlows, useAccounts, useCategoryBreakdown, useMonthlyFlows, useNetWorthSeries, usePeriodSummary, useTransactions,
 } from '../hooks/data'
@@ -114,11 +115,11 @@ export function DashboardPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card title="Evolución del patrimonio">
-          {netWorth.isLoading ? <PageLoader /> : <TrendArea data={netWorth.data ?? []} dataKey="net_worth_cents" label="Patrimonio" />}
+          {netWorth.isLoading ? <Skeleton /> : <TrendArea data={netWorth.data ?? []} dataKey="net_worth_cents" label="Patrimonio" />}
         </Card>
         <Card title="Ingresos, gastos e inversión por mes">
-          {flows.isLoading ? <PageLoader /> : (
-            <MonthlyBars data={(flows.data ?? []) as never}
+          {flows.isLoading ? <Skeleton /> : (
+            <MonthlyFlow data={(flows.data ?? []) as never}
               onSelectMonth={(m) => drill.open({ from: m, to: endOfMonth(m), mode: 'all', title: `Resumen de ${monthLong(m)}` })}
               series={[
               { key: 'income_cents', label: 'Ingresos', color: SERIES[0] },
@@ -128,7 +129,7 @@ export function DashboardPage() {
           )}
         </Card>
         <Card title="Gastos por categoría" action={<Link to="/estadisticas" className="text-sm font-medium text-slate-500 hover:text-slate-900">Ver resumen</Link>}>
-          {cats.isLoading ? <PageLoader /> : (
+          {cats.isLoading ? <Skeleton /> : (
             <DonutWithTable
               slices={(cats.data ?? []).map((c) => ({ name: c.name, value: c.expense_cents, color: c.category_id ? GROUP_COLOR[c.group_key] ?? NEUTRAL : NEUTRAL }))}
               onSelect={(sl) => {
@@ -140,7 +141,7 @@ export function DashboardPage() {
           <p className="mt-2 text-xs text-slate-400">Pulsa una categoría para ver sus movimientos.</p>
         </Card>
         <Card title="Personales frente a compartidos">
-          {summary.isLoading ? <PageLoader /> : (
+          {summary.isLoading ? <Skeleton /> : (
             <ShareBar parts={[
               { label: 'Mis gastos personales', value: s?.personal_expense_cents ?? 0, color: SERIES[2] },
               { label: 'Gastos compartidos', value: s?.shared_expense_cents ?? 0, color: SERIES[0] },
@@ -153,7 +154,7 @@ export function DashboardPage() {
       </div>
 
       <Card className="mt-6" title="Últimos movimientos" action={<Link to="/movimientos" className="text-sm font-medium text-slate-500 hover:text-slate-900">Ver todos</Link>}>
-        {latest.isLoading ? <PageLoader /> : <TransactionList rows={latest.data?.rows ?? []} emptyText="Todavía no hay movimientos. Pulsa + para añadir el primero." />}
+        {latest.isLoading ? <Skeleton /> : <TransactionList rows={latest.data?.rows ?? []} emptyText="Todavía no hay movimientos. Pulsa + para añadir el primero." />}
       </Card>
 
       <DrillSheet drill={drill} />

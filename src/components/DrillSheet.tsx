@@ -11,7 +11,7 @@ import {
 import type { AccountKind, Category, Transaction, Visibility } from '../lib/types'
 import { GroupList, MonthColumns } from './GroupList'
 import { TransactionDetail, TransactionRow } from './TransactionList'
-import { ErrorBox, Modal, PageLoader, Segmented } from './ui'
+import { ErrorBox, Modal, Segmented, Skeleton } from './ui'
 
 /** Qué se mira: gastos, ingresos, lo invertido o todo (resumen de un mes) */
 export type DrillMode = 'expense' | 'income' | 'invested' | 'all'
@@ -173,7 +173,7 @@ function DrillBody({ d, canGoBack, onBack, onPush, onSelectTx }: {
       </div>
 
       <ErrorBox error={q.error} onRetry={() => q.refetch()} />
-      {q.isLoading ? <PageLoader /> : (
+      {q.isLoading ? <Skeleton rows={5} /> : (
         <>
           {multiMonth && months.length > 1 && (
             <section>
