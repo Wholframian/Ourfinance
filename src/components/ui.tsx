@@ -1,7 +1,7 @@
 import { clsx } from 'clsx'
 import { AlertCircle, Loader2, X } from 'lucide-react'
 import {
-  forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
+  forwardRef, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
   type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react'
 import { errorMessage } from '../lib/errors'
@@ -95,8 +95,22 @@ export function Field({ label, error, children, hint, htmlFor }: { label: string
 const inputCls = 'block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-base text-slate-900 ring-1 sm:text-sm ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-brand-600 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(
-  function Input({ className, invalid, ...rest }, ref) {
-    return <input ref={ref} {...rest} className={clsx(inputCls, invalid && 'ring-red-400', className)} />
+  function Input({ className, invalid, autoFocus, ...rest }, ref) {
+    // autoFocus propio: el de React mueve la página para enseñar el campo y, si
+    // está dentro de una ventana que aún sube animada, en iPhone la vista se
+    // queda desplazada/ampliada. Con preventScroll no se mueve nada. Se hace en
+    // useLayoutEffect para seguir dentro del toque y que salga el teclado.
+    const inner = useRef<HTMLInputElement | null>(null)
+    useLayoutEffect(() => {
+      if (autoFocus) inner.current?.focus({ preventScroll: true })
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    const setRef = (el: HTMLInputElement | null) => {
+      inner.current = el
+      if (typeof ref === 'function') ref(el)
+      else if (ref) ref.current = el
+    }
+    return <input ref={setRef} {...rest} className={clsx(inputCls, invalid && 'ring-red-400', className)} />
   },
 )
 

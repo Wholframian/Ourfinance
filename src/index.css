@@ -54,7 +54,9 @@
 
   @keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+  /* Sube poco y con fundido: si la ventana empieza fuera de la pantalla, el iPhone
+     desplaza la página al enfocar su primer campo y la vista se queda movida */
+  @keyframes sheet-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
   @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
   @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
